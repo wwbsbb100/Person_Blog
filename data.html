@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据页面（显示IP）</title>
+    <style>
+        body {
+            display: flex;/*横向排列子元素 */
+            margin: 0;/*清除body默认边距*/
+            height: 100vh; /* 加这行，避免侧边栏高度塌陷 */
+        }
+        .main {
+            flex: 1;/* 自动填充剩余空间 */
+            padding: 10px;
+        }
+        /* 给IP信息加一点样式，更易读 */
+        .ip-info {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #eee;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边栏容器 -->
+    <div id="sidebar-container"></div>
+
+    <!-- 主内容区域 -->
+    <div class="main">
+        <h1>数据</h1>
+        <div class="ip-info">
+            <h3>你的访问信息：</h3>
+            <!-- 修复：ID不重复，补充ip-address -->
+            <p>IP地址：<span id="ip-address">加载中...</span></p>
+            <p>属地信息：<span id="ip-location">加载中...</span></p>
+        </div>
+    </div>
+
+    <!-- 引入侧边栏加载JS -->
+    <script src="loadSidebar.js"></script>
+
+    <script>
+        // 页面加载完成后执行（兼容侧边栏+IP逻辑）
+        window.onload = function(){
+            // 1. 先加载侧边栏（函数名要和loadSidebar.js里的一致）
+            if(typeof Sidebar === 'function'){
+                Sidebar(); // 修正：是loadSidebar，不是Sidebar
+            }
+
+            // 2. 再获取IP和属地信息
+            // 调用免费IP查询接口
+            fetch('https://api.ipify.org?format=json') // 先获取纯IP
+                .then(response => response.json())
+                .then(data => {
+                    const ip = data.ip;
+                    document.getElementById('ip-address').textContent = ip;
+                    
+                    // 根据IP查询属地（备用接口，免费无限制）
+                    return fetch(`https://ipapi.co/${ip}/json/`);
+                })
+                .then(response => response.json())
+                .then(locationData => {
+                    const location = `${locationData.country_name || '未知'}, ${locationData.region || '未知'}, ${locationData.city || '未知'}`;
+                    document.getElementById('ip-location').textContent = location;
+                })
+                .catch(error => {
+                    // 接口调用失败时的兜底显示
+                    document.getElementById('ip-address').textContent = '获取失败';
+                    document.getElementById('ip-location').textContent = '获取失败';
+                    console.log('IP查询失败：', error);
+                });
+        };
+    </script>
+</body>
+</html>
